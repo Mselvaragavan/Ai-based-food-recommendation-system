@@ -74,14 +74,18 @@ app.use('*', (req, res) => {
 });
 
 const startServer = async () => {
-  // Only start server after database connects in non-test environments
+  // Connect to the database concurrently
   if (process.env.NODE_ENV !== 'test') {
-    await connectDB();
-    app.listen(PORT, () => {
-      console.log(`Server is running on port ${PORT}`);
-      console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
-    });
-  } else {
+    try {
+      await connectDB();
+    } catch (err) {
+      console.error("Database initialization failed:", err);
+    }
+  }
+
+  // Vercel Serverless Functions natively handle incoming HTTP requests on the exported 'app'
+  // Therefore, we should NOT call app.listen() if we are deployed on Vercel.
+  if (!process.env.VERCEL) {
     app.listen(PORT, () => {
       console.log(`Server is running on port ${PORT}`);
       console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
