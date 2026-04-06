@@ -1,17 +1,21 @@
 const mongoose = require('mongoose');
-const { MongoMemoryServer } = require('mongodb-memory-server');
-
-let mongod = null;
 
 const connectDB = async () => {
   try {
-    console.log("Setting up a completely automated Local Database for you... (Please wait a few seconds)");
-    mongod = await MongoMemoryServer.create();
-    const mongoUri = mongod.getUri();
+    const mongoUri = process.env.NODE_ENV === 'test' 
+      ? process.env.MONGODB_TEST_URI 
+      : process.env.MONGODB_URI;
+
+    if (!mongoUri) {
+      console.error('MongoDB URI is not defined in the environment variables.');
+      process.exit(1);
+    }
+
+    console.log("Connecting to MongoDB Atlas database...");
 
     const conn = await mongoose.connect(mongoUri);
 
-    console.log(`✅ Automated MongoDB Connected Securely: ${conn.connection.host}`);
+    console.log(`✅ MongoDB Connected Securely: ${conn.connection.host}`);
 
     // Handle connection events
     mongoose.connection.on('error', (err) => {
@@ -26,10 +30,7 @@ const connectDB = async () => {
     process.on('SIGINT', async () => {
       try {
         await mongoose.connection.close();
-        if (mongod) {
-          await mongod.stop();
-        }
-        console.log('Automated MongoDB shut down securely.');
+        console.log('MongoDB connection closed due to app termination.');
         process.exit(0);
       } catch (err) {
         console.error('Error during MongoDB disconnection:', err);
